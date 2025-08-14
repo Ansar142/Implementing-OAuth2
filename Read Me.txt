@@ -1,0 +1,102 @@
+
+### **Step 1: Your App → Google (The Invitation)**
+
+* In your app, you have a button: **Login with Google**.
+* When you click it, Spring Security sends your browser to Google’s **OAuth Consent Screen**.
+* In that request, Spring Security includes:
+
+  * **Client ID** → Tells Google *which app* is asking.
+  * **Redirect URI** → Tells Google *where to send the user back* after login.
+  * **Scopes** → Tells Google *what data you want* (e.g., email, profile).
+
+**Example redirect request to Google:**
+
+```
+https://accounts.google.com/o/oauth2/v2/auth?
+    client_id=1234567890.apps.googleusercontent.com
+    &redirect_uri=http://localhost:8000/login/oauth2/code/google
+    &scope=email profile
+    &response_type=code
+```
+
+---
+
+### **Step 2: User Logs In at Google**
+
+* The user sees Google’s login page and enters their email/password (or is already logged in).
+* Google asks: “Do you allow this app to read your email and profile?”
+* If the user says **Yes**, Google is now ready to send something back.
+
+---
+
+### **Step 3: Google → Your Redirect URI (The Code Delivery)**
+
+* Google doesn’t send the user’s data directly in the browser (too risky).
+* Instead, Google sends your app a **temporary code** (called the **authorization code**) in the URL.
+* Example:
+
+```
+http://localhost:8000/login/oauth2/code/google?code=4/0AdQt8qi1...
+```
+
+* This is sent to your **redirect URI** (Spring Security automatically listens for this).
+
+---
+
+### **Step 4: Your App → Google (Backchannel Token Exchange)**
+
+* Now your **Spring Boot server** (not the browser) contacts Google behind the scenes.
+* It sends:
+
+  * That **authorization code**
+  * Your **Client ID**
+  * Your **Client Secret** (proves it’s your app)
+* Google responds with:
+
+  * **Access Token** → lets you request the user’s data.
+  * (Optional) **Refresh Token** → lets you get a new access token later without logging in again.
+
+---
+
+### **Step 5: Fetch User Info**
+
+* Spring Boot uses the **Access Token** to call Google’s **User Info API**:
+
+```
+GET https://www.googleapis.com/oauth2/v3/userinfo
+Authorization: Bearer <access_token>
+```
+
+* Google responds with JSON:
+
+```json
+{
+  "sub": "1122334455",
+  "email": "user@gmail.com",
+  "name": "John Doe",
+  "picture": "https://..."
+}
+```
+
+---
+
+### **Step 6: User Authenticated in Your App**
+
+* Spring Security takes this data and:
+
+  * Creates a logged-in user in your app.
+  * Stores their info in the **session**.
+* Now your site knows who the user is — no password required.
+
+---
+
+✅ **In short:**
+
+1. **Redirect to Google** with Client ID.
+2. **User logs in** at Google.
+3. **Google sends your app an authorization code**.
+4. **Your app exchanges the code for an access token** (using Client Secret).
+5. **Your app fetches profile info** using the access token.
+6. **User is logged in** in your app.
+
+---
